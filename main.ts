@@ -1,28 +1,23 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { SENTENCE } from "./sentence.ts";
+import { validateSentence } from "./validate.ts";
+import { describeSentence } from "./describe.ts";
+import { formatCount, formatPath, tag } from "./format.ts";
 
-// The line the cat leaves behind while the owner is on vacation.
-const SENTENCE =
-  "Out of office. The human is on vacation, so the house is mine. Your message has been received and batted under the couch with the other things I will never get to.";
-
-function main(): void {
-  const outPath = resolve(process.env.MAKEFUN_OUTPUT ?? "/output/entry.txt");
-
-  if (SENTENCE.length < 1 || SENTENCE.length > 199) {
-    throw new Error(`entry must be 1-199 characters, got ${SENTENCE.length}`);
-  }
-
-  mkdirSync(dirname(outPath), { recursive: true });
-  writeFileSync(outPath, `${SENTENCE}\n`, "utf8");
-  console.log(`wrote ${SENTENCE.length} characters to ${outPath}`);
+function outputPath(): string {
+  const fromEnv = process.env.MAKEFUN_OUTPUT?.trim();
+  return fromEnv ? resolve(fromEnv) : join(process.cwd(), "output", "entry.txt");
 }
 
-function isMain(): boolean {
-  const entry = process.argv[1];
-  return entry !== undefined && import.meta.url === pathToFileURL(entry).href;
+const sentence = validateSentence(SENTENCE);
+
+for (const line of describeSentence(sentence)) {
+  console.log(`${tag("entry")} ${line}`);
 }
 
-if (isMain()) {
-  main();
-}
+const target = outputPath();
+mkdirSync(dirname(target), { recursive: true });
+writeFileSync(target, `${sentence}\n`, "utf8");
+
+console.log(`${tag("entry")} wrote ${formatCount(sentence.length)} to ${formatPath(target)}`);
